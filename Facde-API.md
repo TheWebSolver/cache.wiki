@@ -1,0 +1,20 @@
+- `Cache::isDefault()`    - Determines whether given pool type is set as default or not.
+- `Cache::isSupported()`   - Determines whether given pool type is supported or not.
+- `Cache::setDefaultPool()` - Sets default cache pool for the application request lifecycle.
+- `Cache::setDriver()`    - Sets driver to be used with `Cache::driver()`.
+- `Cache::driver()`      - Gets the registered driver by Cache Pool type. If `$type` is null, default Cache Pool will be used.
+	- If default Cache Pool is also not set using `Cache::setDefaultPool()`, Filesystem will be used.
+	- If basic is set to `true`, the returned driver will not support tagging feature (_grouping cache items by tag and deleting using tag_).
+
+- `Cache::tagged()`      - Registers tags to be added to the new cache item.
+- `Cache::item()`       - Gets the item if it's value is cached', `null` otherwise.
+- `Cache::add()`        - Flashes cache item instance once if value is cached, `null` thereafter.
+- `Cache::addComputed()`   - Provides option to do computation task only if cache misses. Eg: heavy database call.
+- `Cache::until()`       - Adds an item which expires at the given time.
+- `Cache::for()`         - Adds an item which expires after given seconds or interval.
+- `Cache::persist()`      - Returns `true` if item is cached indefinitely (until deleted manually), `false` otherwise.
+- `Cache::delete()`      - Removes cached item(s) with given key(s).
+- `Cache::deleteExpired()`  - Removes cached items that have expired.
+- `Cache::deleteTagged()`  - Removes cached items that are tagged with the given value. Only works if `Cache::tagged()` is used.
+- `Cache::flush()`      - Removes all items inside the current cache pool.
+- `Cache::isTaggable()`   - Returns `true` if is a taggable cache pool.
