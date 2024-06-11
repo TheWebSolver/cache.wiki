@@ -78,7 +78,7 @@ Gets the [encryption keys](#set-encryption-keys) used for encrypting cache value
 API calls are basically driver methods that will use the default _**tag-aware**_ _**non-encrypted**_ version of Cache Pool. To use different driver of the default Pool Type but, for example, with encrypted version, consider the following:
 ```php
 Cache::driver(encrypted: true)
-	->tagged(tag: 'groupedByTag')
+	->tagged(tag: 'groupedByTag') // Only call this method if adding an item, otherwise it is useless.
 	->add(key: 'cacheKey', value: 'cacheValue');
 ```
 
