@@ -1,20 +1,132 @@
-- `Cache::isDefault()`    - Determines whether given pool type is set as default or not.
-- `Cache::isSupported()`   - Determines whether given pool type is supported or not.
-- `Cache::setDefaultPool()` - Sets default cache pool for the application request lifecycle.
-- `Cache::setDriver()`    - Sets driver to be used with `Cache::driver()`.
-- `Cache::driver()`      - Gets the registered driver by Cache Pool type. If `$type` is null, default Cache Pool will be used.
-	- If default Cache Pool is also not set using `Cache::setDefaultPool()`, Filesystem will be used.
-	- If basic is set to `true`, the returned driver will not support tagging feature (_grouping cache items by tag and deleting using tag_).
+## Bootstrapping
+These methods must be used in the project's bootstrap file. All other API calls will be based on data set by these setter methods.
 
-- `Cache::tagged()`      - Registers tags to be added to the new cache item.
-- `Cache::item()`       - Gets the item if it's value is cached', `null` otherwise.
-- `Cache::add()`        - Flashes cache item instance once if value is cached, `null` thereafter.
-- `Cache::addComputed()`   - Provides option to do computation task only if cache misses. Eg: heavy database call.
-- `Cache::until()`       - Adds an item which expires at the given time.
-- `Cache::for()`         - Adds an item which expires after given seconds or interval.
-- `Cache::persist()`      - Returns `true` if item is cached indefinitely (until deleted manually), `false` otherwise.
-- `Cache::delete()`      - Removes cached item(s) with given key(s).
-- `Cache::deleteExpired()`  - Removes cached items that have expired.
-- `Cache::deleteTagged()`  - Removes cached items that are tagged with the given value. Only works if `Cache::tagged()` is used.
-- `Cache::flush()`      - Removes all items inside the current cache pool.
-- `Cache::isTaggable()`   - Returns `true` if is a taggable cache pool.
+**Features:**
+- Two separate Cache Pool Type can be set by invoking it twice. Once for Cache Pool without encryption & again for Cache Pool with encryption.
+- These methods return `true` if the driver is registered, `false` otherwise.
+- Registered drivers can be used accordingly based on whether [#3] parameter `$encrypted` value was passed as `true` or `false`:
+	- If set to `false`, use [Cache::driver()](#normal-driver) which stores cache value without encryption.
+	- If set to `true`, use [Cache::encrypted()](#encryption-supported-driver) which stores cache value by encrypting it. Keys are never encrypted and so it should never contain any sensitive information.
+
+### Set Default Driver
+```php
+Cache::setDefaultPool(PoolType $type, object $config, bool $encrypted = false): bool
+```
+Sets the default Cache Pool for the application request lifecycle. Once set, the given PoolType will be used as the Cache Pool Driver to store cache.
+
+### Set Additional Drivers
+```php
+Cache::setDriver(PoolType $type, object $config, bool $encrypted = false): bool
+```
+Sets additional Cache Pool drivers other than the default.
+
+### Set encryption keys
+```php
+Cache::setEncryptionKeys(string|array $keys): void
+```
+Sets encryption keys for encrypting and decrypting the Cache Value. These must be set if either [default](#set-default-pool) or [additional](#set-additional-drivers) Cache Pool is registered with encryption support (_[#3] parameter `$encrypted` value was passed as `true`_). Encryption keys provided must not change once set. So, these keys must either be set as environment variables or served from the Database based on the project structure.
+
+## Switching Drivers
+These methods help switching from default driver to any other registered driver and use different Cache Pool other than [default](#set-default-pool).
+
+**Features:**
+- By default, all registered drivers are Tag Aware drivers. Meaning cache Item supports tagging feature out of the box.
+- Tag allows *_storing_* as well as *_invalidating/removing/deleting_* the cached value using the same tag that covers multiple cache items.
+- Driver methods also accept a boolean value for [#2] parameter `$basic` which will return driver that does not support tagging feature (_not recommended_).
+
+**Note:**
+- Throws `LogicException` if these methods are called to get driver that is not registered during application bootstrap.
+- If `$type` is not passed, default Cache Pool is used and calling this method is useless unless `$basic` Cache Pool is the requirement.
+
+### Encryption Supported Driver
+```php
+Cache::encrypted(?PoolType $type = null, bool $basic = false): Driver
+```
+Use this method to get driver that encrypts/decrypts cache Item value. Only works if encrypted version of driver was bootstrapped using either [default](#set-default-pool) or [additional](#set-additional-drivers) drivers.
+
+### Normal Driver
+```php
+Cache::driver(?PoolType $type = null, bool $basic = false): Driver
+```
+Use this method to get driver that does not support encryption.
+
+## Validators
+```php
+Cache::isDefault(PoolType $type): bool
+```
+Determines whether given pool type is set as default or not. To be a default Cache Pool Type, it must already be registered as a [default](#set-default-pool) driver.
+
+```php
+Cache::isSupported(PoolType $type): bool
+```
+Determines whether given pool type is supported or not. To be a supported Cache Pool Type, it must already be registered as either [default](#set-default-pool) or [additional](#set-additional-drivers) driver.
+
+## Getters
+```php
+Cache::getDecryptionKeys(): array
+```
+Gets the [encryption keys](#set-encryption-keys) used for encrypting cache value, if any.
+
+## APIs
+```php
+Cache::tagged(string|array $tag): Driver
+```
+
+Registers tags to be added to the new cache item.
+
+```php
+Cache::item(string $key): ?CacheItem
+```
+Gets the item if it's value is cached to the Cache Pool, `null` if the given key does not have value stored in the Cache Pool.
+
+```php
+Cache::add(string $key, mixed $value, Time|DateTimeInterface|DateInterval|int|null $time = null): ?CacheItem
+```
+Adds Cache Item value in the Cache Pool if it does not already exist. The return value will be:
+- `CacheItem` -> If value is cached to the Cache Pool. The CacheItem object will be flashed for one time only.
+- `null` -> On subsequent calls, the return type will be null as value has already been cached.
+
+```php
+Cache::addComputed(string $key, Closure $value, Time|DateTimeInterface|DateInterval|int|null $time = null): ?CacheItem
+```
+Same as `Cache::add()` except value is a closure which will only be computed if Cache Pool does not have value. Using other methods has the same effect. It is just a wrapper method.
+
+```php
+Cache::until(DateTimeInterface $time, string $key, mixed $value): ?CacheItem
+```
+Adds an item which expires at the given time.
+
+```php
+Cache::for(Time|DateInterval|int $time, string $key, mixed $value): ?CacheItem
+```
+Adds an item which expires after given seconds or interval.
+
+```php
+Cache::persist(string $key, mixed $value): bool
+```
+Returns `true` if item is cached indefinitely (until deleted manually), `false` otherwise.
+
+```php
+Cache::delete(string|array $key): bool
+```
+Removes cached item(s) with given key(s).
+
+```php
+Cache::deleteExpired(): bool
+```
+Removes cached items that have expired.
+
+```php
+deleteTagged(string|array $tags): bool
+```
+Removes cached items that are tagged with the given value. Only works if `Cache::tagged()` is used.
+
+```php
+Cache::flush(): bool
+```
+Removes all items inside the current Cache Pool.
+
+```php
+Cache::isTaggable(): bool
+```
+Returns `true` if is a taggable cache pool, `false` otherwise.
