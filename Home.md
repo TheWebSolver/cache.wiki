@@ -20,9 +20,11 @@ use TheWebSolver\Codegarage\Lib\Cache\Data\Directory;
 
 // If project has PSR-11 Container, then in the application bootstrap file,
 // the container must auto-wire factory following the singleton pattern.
-$container->singleton(Factory::class, fn(): Factory => new Factory());
+$container->singleton(Factory::class, static fn(): Factory => new Factory());
 
-// Then, initialize driver factory.
+// Then, initialize driver factory. If project does not have container,
+// starting factory is not required during bootstrap It will be
+// instantiated on first call to Cache Facade.
 Factory::start($container);
 
 /**
@@ -31,9 +33,11 @@ Factory::start($container);
  * - Use one of the PoolType case as type.
  * - Use the respective DTO to pass configuration object.
  */
-Cache::setDefaultPool(
-	type: PoolType::FileSystem,
-	config: new Directory(location: 'your/desired/cache/directory')
+Cache::setDefault(type: PoolType::FileSystem);
+
+Cache::setDriver(
+    type: PoolType::FileSystem,
+    config: new Directory(location: 'your/desired/cache/directory')
 );
 
 // Any other supported pool type registration to be used by application.
@@ -45,7 +49,7 @@ Cache::setDriver(
 
 ### Usage
 
-After bootstrap, use Cache Facade within application where applicable:
+After bootstrap, use Cache Facade within application where applicable. All Facade calls will route through default driver, i.e. Filesystem Cache Pool.
 
 ```php
 // Using default Pool:
