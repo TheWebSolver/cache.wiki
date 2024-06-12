@@ -8,23 +8,23 @@ These methods must be used in the project's bootstrap file. All other API calls 
 	- If set to `false`, gets the Cache Pool Driver which stores cache value without encryption.
 	- If set to `true`, gets the Cache Pool Driver which stores cache value by encrypting it. Keys are never encrypted and so it should never contain any sensitive information.
 
-### Set Default Driver
-```php
-Cache::setDefaultPool(PoolType $type, object $config, bool $encrypted = false): bool;
-```
-Sets the default Cache Pool for the application request lifecycle. Once set, the given Pool Type will be used as the Cache Pool Driver to store cache. All [API](#apis) calls will route through this default driver (with non-encryption supported Cache Pool).
-
-### Set Additional Drivers
+### Set Drivers
 ```php
 Cache::setDriver(PoolType $type, object $config, bool $encrypted = false): bool;
 ```
-Sets additional Cache Pool drivers other than the default.
+Sets Cache Pool drivers to be used by the application.
+
+### Set Default Driver
+```php
+Cache::setDefault(PoolType $type): bool;
+```
+Sets the default Cache Pool driver for the application request lifecycle. Once set, the given Pool Type will be used as the Cache Pool Driver to store cache. All [API](#apis) calls will route through this default driver (with **_Tag-Aware_** **_Non-Encrypted_** Cache Pool).
 
 ### Set encryption keys
 ```php
 Cache::setEncryptionKeys(string|array $keys): bool;
 ```
-Sets encryption keys for encrypting and decrypting the Cache Value. These must be set if either [default](#set-default-driver) or [additional](#set-additional-drivers) Cache Pool is registered with encryption support (_[#3] parameter `$encrypted` value was passed as `true`_). It is recommended to set them as environment variable or served from the Database based on the project structure.
+Sets encryption keys for encrypting and decrypting the Cache Value. These must be set if Cache Pool is [registered](#set-drivers) with encryption support (_[#3] parameter `$encrypted` value was passed as `true`_). It is recommended to set them as environment variable or served from the Database based on the project structure.
 
 **STEPS:**
 - To generate encryption key, you can use PHP CLI like so:
@@ -58,20 +58,20 @@ Cache::setEncryptionKeys(keys: array(
  - It is always recommended to use only one encryption key whenever possible to prevent cached value from being messed up as well as lose track of crypto keys rotation.
 
 ## Switching Drivers
-This method helps switching from default driver to any other registered driver and use different Cache Pool other than the [default](#set-default-driver).
-
 **Features:**
 - By default, all registered drivers are Tag Aware drivers. Meaning cache Item supports tagging feature out of the box.
-- Tag allows *_storing_* as well as *_invalidating/removing/deleting_* the cached value using the same tag that covers multiple cache items.
+- Tag allows **_storing_** as well as **_invalidating/removing/deleting_** the cached value using the same tag that covers multiple cache items.
 
 ### Getting Driver
 ```php
 Cache::driver(?PoolType $type = null, bool $basic = false, bool $encrypted = false): Driver;
 ```
+This method helps switching from default driver to any other registered driver and use different Cache Pool other than the [default](#set-default-driver).
+
 Mix and match passed arguments to get one of the following:
 - another registered driver, and/or
 - basic driver without tagging feature, and/or
-- driver that encrypts/decrypts Cache Item value. Only works if encrypted version of driver was bootstrapped using either [default](#set-default-driver) or [additional](#set-additional-drivers) method.
+- driver that encrypts/decrypts Cache Item value. Only works if encrypted version of driver was [bootstrapped](#set-drivers).
 
 **Note:**
 - Throws `LogicException` if this method is called to get driver with Pool Type that is not registered during application bootstrap.
@@ -96,9 +96,9 @@ Cache::isDefault(PoolType $type): bool;
 Determines whether given pool type is set as default or not. To be a default Cache Pool Type, it must already be registered as a [default](#set-default-driver) driver.
 
 ```php
-Cache::isSupported(PoolType $type): bool;
+Cache::isSupported(PoolType $type, bool $encrypted): bool;
 ```
-Determines whether given pool type is supported or not. To be a supported Cache Pool Type, it must already be registered as either [default](#set-default-driver) or [additional](#set-additional-drivers) driver.
+Determines whether given pool type is supported or not. To be a supported Cache Pool Type, it must already be a [registered](#set-drivers) driver.
 
 ## Getters
 ```php
