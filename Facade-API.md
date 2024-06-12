@@ -22,7 +22,7 @@ Sets additional Cache Pool drivers other than the default.
 
 ### Set encryption keys
 ```php
-Cache::setEncryptionKeys(string|array $keys): void;
+Cache::setEncryptionKeys(string|array $keys): bool;
 ```
 Sets encryption keys for encrypting and decrypting the Cache Value. These must be set if either [default](#set-default-driver) or [additional](#set-additional-drivers) Cache Pool is registered with encryption support (_[#3] parameter `$encrypted` value was passed as `true`_). It is recommended to set them as environment variable or served from the Database based on the project structure.
 
@@ -53,6 +53,7 @@ Cache::setEncryptionKeys(keys: array(
 ```
 
 **NOTE:**
+- Returns `true` if encryption keys registered successfully. Returns `false` on each subsequent calls to this method if keys are already registered.
  - If rotating encryption keys once in a while, all previous keys must be provided to decrypt the cached value. Once all cached items are removed, then those previous (old) encryption keys are no longer necessary and can safely be removed.
  - It is always recommended to use only one encryption key whenever possible to prevent cached value from being messed up as well as lose track of crypto keys rotation.
 
@@ -81,6 +82,13 @@ Mix and match passed arguments to get one of the following:
         > It is by design that Basic Cache driver cannot be registered during bootstrap to discourage Basic Cache driver usage.
 	- [#3] parameter: `$encrypted = true` ->  Get the Cache Pool Driver that supports value encryption.
 
+### Getting Encrypted Driver
+
+Alternative API to get the encrypted driver directly.
+```php
+Cache::encrypted(?PoolType $type = null, bool $basic = false): Driver;
+```
+
 ## Validators
 ```php
 Cache::isDefault(PoolType $type): bool;
@@ -94,17 +102,32 @@ Determines whether given pool type is supported or not. To be a supported Cache 
 
 ## Getters
 ```php
-Cache::getDecryptionKeys(): array;
+$encoded = Cache::getDecryptionKeys(): array;
 ```
-Gets the [encryption keys](#set-encryption-keys) used for encrypting cache value, if any. It will return the `base64_decode`ed value.
+Gets the [encryption keys](#set-encryption-keys) used for decrypting cache value, if any. It will return registered `base64_encode`ed value as it is. To get the decoded crypto value, use below method.
+
+```php
+$decoded = Cache::decryptCryptoKeys();
+```
+
+Gets the decoded version of encryption keys used for decrypting cache value, if any. This is what Sodium Marshaller can actually use to decrypt the cached value.
 
 ## APIs
 
-API calls are basically driver methods that will use the default _**tag-aware**_ _**non-encrypted**_ version of Cache Pool. To use different driver of the default Pool Type but, for example, with encrypted version, consider the following:
+API calls are basically driver methods that will use the default _**tag-aware**_ _**non-encrypted**_ version of Cache Pool.
 ```php
-Cache::driver(encrypted: true)
-	->tagged(tag: 'groupedByTag') // Only call this method if adding an item, otherwise it is useless.
+// With tag-aware version for default Pool Type:
+$taggableItem = Cache::driver()
+	->tagged(tag: 'groupedByTag')
 	->add(key: 'cacheKey', value: 'cacheValue');
+
+// With encrypted version of Database Pool Type without tagging feature:
+$encryptedBasicItem = Cache::encrypted(type: PoolType::Database, basic: true)
+    ->add(key: 'cacheKey', value: 'cacheValue');
+
+// Alternatively, longer form of above code:
+$encryptedBasicItem = Cache::driver(type: PoolType::Database, basic: true, encrypted:true)
+    ->add(key: 'cacheKey', value: 'cacheValue');
 ```
 
 ***
@@ -114,9 +137,12 @@ Cache::driver(encrypted: true)
 
 ```php
 Cache::tagged(string|array $tag): Driver;
+
+// Eg: Using "::tagged()" before "::add()" ensures the given tags are applied to the item being added.
+Cache::tagged('tag1')->add(/* ...$args */);
 ```
 
-Registers tags to be added to the new cache item.
+Registers tags to be added to the new cache item. Only call this method if adding an item, otherwise it is useless.
 
 ```php
 Cache::item(string $key): ?CacheItem;
