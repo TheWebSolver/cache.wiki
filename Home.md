@@ -15,7 +15,7 @@ composer require thewebsolver/cache
 ```php
 use TheWebSolver\Codegarage\Lib\Cache\Cache;
 use TheWebSolver\Codegarage\Lib\Cache\Factory;
-use TheWebSolver\Codegarage\Lib\Cache\Data\PoolType;
+use TheWebSolver\Codegarage\Lib\Cache\Data\PdoDsn;
 use TheWebSolver\Codegarage\Lib\Cache\Data\Directory;
 
 // If project has PSR-11 Container, then in the application bootstrap file,
@@ -27,36 +27,30 @@ $container->singleton(Factory::class, static fn(): Factory => new Factory());
 // instantiated on first call to Cache Facade.
 Factory::start($container);
 
-/**
- * Registers default Cache Pool (as a Filesystem Adapter as an example).
- *
- * - Use one of the PoolType case as type.
- * - Use the respective DTO to pass configuration object.
- */
-Cache::setDefault(type: PoolType::FileSystem);
-
-Cache::setDriver(
-    type: PoolType::FileSystem,
-    config: new Directory(location: 'your/desired/cache/directory')
-);
-
-// Any other supported pool type registration to be used by application.
-Cache::setDriver(
-	type: PoolType::Database,
-	config: new PdoDsn(dsn: 'mysql:host=localhost;port=3307;dbname=test')
+// Finally, bootstrap with default (required) Cache Pool Type
+// & additional (optional) Cache Pool Type configurations.
+Cache::configure(
+    // $default
+    new Directory(location: 'your/desired/cache/directory'),
+    // ...$additional
+    new PdoDsn(dsn: 'mysql:host=localhost;dbname=testDatabase')
 );
 ```
 
 ### Usage
 
-After bootstrap, use Cache Facade within application where applicable. All Facade calls will route through default driver, i.e. Filesystem Cache Pool.
+After bootstrap, use Cache Facade within application where applicable. All Facade calls will route through default driver, i.e. Filesystem Cache Pool (Directory passed as `$default`'s value during bootstrap above).
 
 ```php
+use TheWebSolver\Codegarage\Lib\Cache\Cache;
+use TheWebSolver\Codegarage\Lib\Cache\Data\PoolType;
+
 // Using default Pool:
 $item = Cache::add('cacheKey', 'cacheVale');
+```
 
-// ...
+Using any other registered Pool other than default (passed as first `$additional`'s value during bootstrap).
 
-// Using any other registered Pool other than default:
+```php
 $item = Cache::driver(PoolType::Database)->add('cacheKey', 'cacheValue');
 ```
